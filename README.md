@@ -40,7 +40,7 @@ See prompts in `OpenManus/TASK_PROMPT_*.md`
 
 ## Full stack with Otto (recommended for production)
 
-Otto is the 10/10 automatic controller + live dashboard.
+Otto is the local automatic controller + dashboard (localhost by default).
 
 ```bash
 git clone https://github.com/planlifegrateful-lang/otto-server-wow.git
@@ -53,13 +53,22 @@ One-click trigger of content → video pipeline.
 
 ---
 
-## Docker path (optional)
+## Docker path (optional, local-only by default)
 
 ```bash
 cp .env.example .env
-docker compose up --build -d
-curl http://localhost:8000/health
 ```
+
+Before starting, open `.env` and set `N8N_BASIC_AUTH_PASSWORD` to a long, unique password. Compose intentionally refuses to start n8n with an empty password; the old `changeme` default has been removed.
+
+Then run:
+
+```bash
+docker compose up --build -d
+curl http://127.0.0.1:8000/health
+```
+
+**Network safety:** published Docker ports bind to `127.0.0.1` by default, and native services also bind to localhost. This prevents other devices on the network from reaching the unauthenticated webhook/video endpoints by default. Only set `HOST_BIND_IP=0.0.0.0` when you deliberately want LAN access and have added appropriate authentication/firewall controls. The Otto dashboard similarly defaults to localhost; set `OTTO_HOST=0.0.0.0` only when intentionally exposing it.
 
 ---
 
