@@ -4,10 +4,11 @@ services:
     container_name: video-builder
     restart: unless-stopped
     ports:
-      - "${VIDEO_BUILDER_PORT:-8001}:8001"
+      - "${HOST_BIND_IP:-127.0.0.1}:${VIDEO_BUILDER_PORT:-8001}:8001"
     environment:
       - OUTPUT_DIR=/data/output
       - PORT=8001
+      - HOST=0.0.0.0
     volumes:
       - video-output:/data/output
     healthcheck:
@@ -22,10 +23,11 @@ services:
     container_name: webhook-listener
     restart: unless-stopped
     ports:
-      - "${WEBHOOK_LISTENER_PORT:-8000}:8000"
+      - "${HOST_BIND_IP:-127.0.0.1}:${WEBHOOK_LISTENER_PORT:-8000}:8000"
     environment:
       - VIDEO_BUILDER_URL=http://video-builder:8001/build
       - PORT=8000
+      - HOST=0.0.0.0
     depends_on:
       video-builder:
         condition: service_healthy
@@ -41,7 +43,7 @@ services:
     container_name: openmanus
     restart: unless-stopped
     ports:
-      - "${OPENMANUS_PORT:-8002}:8002"
+      - "${HOST_BIND_IP:-127.0.0.1}:${OPENMANUS_PORT:-8002}:8002"
     environment:
       - PORT=8002
     healthcheck:
@@ -56,11 +58,11 @@ services:
     container_name: n8n
     restart: unless-stopped
     ports:
-      - "${N8N_PORT:-5678}:5678"
+      - "${HOST_BIND_IP:-127.0.0.1}:${N8N_PORT:-5678}:5678"
     environment:
       - N8N_BASIC_AUTH_ACTIVE=${N8N_BASIC_AUTH_ACTIVE:-true}
       - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER:-admin}
-      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD:-changeme}
+      - "N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD:?Set a long random N8N_BASIC_AUTH_PASSWORD in .env before starting n8n}"
       - N8N_HOST=localhost
       - N8N_PORT=5678
       - N8N_PROTOCOL=http
