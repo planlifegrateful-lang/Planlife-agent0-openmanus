@@ -53,9 +53,10 @@ start_service() {
     source venv/bin/activate
   fi
 
-  # free port if something is already listening
-  if command -v fuser &>/dev/null; then
-    fuser -k "${port}/tcp" 2>/dev/null || true
+  # Never kill an unknown process just because it owns the requested port.
+  if command -v fuser &>/dev/null && fuser -s "${port}/tcp" 2>/dev/null; then
+    echo "ERROR: port ${port} is already in use. Stop the existing service yourself or choose another port." >&2
+    exit 1
   fi
 
   # export any extra env
