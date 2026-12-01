@@ -89,9 +89,31 @@ start_service "video-builder" "$PLANLIFE_DIR/video-builder" 8001 "flask pillow" 
 start_service "webhook-listener" "$PLANLIFE_DIR/webhook-listener" 8000 "flask requests" \
   "VIDEO_BUILDER_URL=http://127.0.0.1:8001/build" "PORT=8000"
 
-sleep 2
+wait_health() {
+  local name="$1" url="$2"
+  for attempt in {1..20}; do
+    if python3 -c 'import sys, urllib.request; urllib.request.urlopen(sys.argv[1] + "/health", timeout=2)' "$url" >/dev/null 2>&1; then
+      echo "  OK  $name"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "ERROR: $name did not become healthy at $url/health. Check service logs in /tmp." >&2
+  return 1
+}
+
 echo ""
-echo "=== Services up ==="
+echo "Checking service health..."
+if [ -d "$AI_UGC_DIR/content-agent" ]; then
+  wait_health "content-agent" "http://127.0.0.1:8100"
+else
+  echo "  SKIP content-agent (optional; content generation unavailable)"
+fi
+wait_health "video-builder" "http://127.0.0.1:8001"
+wait_health "webhook-listener" "http://127.0.0.1:8000"
+
+echo ""
+echo "=== Services healthy ==="
 echo "Content Agent:    http://127.0.0.1:8100"
 echo "Webhook Listener: http://127.0.0.1:8000"
 echo "Video Builder:    http://127.0.0.1:8001"
